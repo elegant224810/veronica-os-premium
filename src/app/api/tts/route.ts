@@ -105,10 +105,13 @@ export async function POST(req: Request) {
     );
 
     if (!res.ok) {
+      const restricted = res.status === 401 || res.status === 402 || res.status === 403;
       return NextResponse.json(
         {
           fallback: true,
-          reason: "ElevenLabs could not generate audio — switched to browser voice.",
+          reason: restricted
+            ? "ElevenLabs rejected this key or Voice ID on the current plan — switched to browser voice."
+            : "ElevenLabs could not generate audio — switched to browser voice.",
         },
         { headers: { "Cache-Control": "no-store" } }
       );
@@ -122,9 +125,17 @@ export async function POST(req: Request) {
         "Cache-Control": "no-store",
       },
     });
-  } catch {
+  } catch (error) {
+    const timedOut =
+      error instanceof Error &&
+      (error.name === "TimeoutError" || error.name === "AbortError");
     return NextResponse.json(
-      { fallback: true, reason: "ElevenLabs timed out — switched to browser voice." },
+      {
+        fallback: true,
+        reason: timedOut
+          ? "ElevenLabs timed out — switched to browser voice."
+          : "ElevenLabs unreachable — switched to browser voice.",
+      },
       { headers: { "Cache-Control": "no-store" } }
     );
   }

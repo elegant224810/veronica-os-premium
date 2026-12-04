@@ -27,14 +27,16 @@ test("safe math evaluator handles arithmetic and rejects code injection", () => 
 
 test("security helpers block secrets, redact backup keys, and scrub error strings", () => {
   assert.equal(containsSensitiveSecret("AIzaSyFakeKey1234567890ABCDEFG").sensitive, true);
+  assert.equal(containsSensitiveSecret("AQ.Ab8FakeGeminiKey1234567890ABCDE").sensitive, true);
   assert.equal(containsSensitiveSecret("gsk_fakegroqkey1234567890").sensitive, true);
   assert.equal(containsSensitiveSecret("sk-or-v1-fakeopenrouterkey123456").sensitive, true);
   assert.equal(containsSensitiveSecret("Remember purple theme").sensitive, false);
 
   const scrubbed = scrubSecretsFromError(
-    "Failed https://example.com?key=AIzaSySecret1234567890ABC with gsk_1234567890abcdef"
+    "Failed https://example.com?key=AIzaSySecret1234567890ABC with AQ.Ab8SecretGeminiKey123456 and gsk_1234567890abcdef"
   );
   assert.equal(scrubbed.includes("AIzaSySecret"), false);
+  assert.equal(scrubbed.includes("AQ.Ab8Secret"), false);
   assert.equal(scrubbed.includes("gsk_123456"), false);
 
   const redacted = redactSecretsFromSettings({
@@ -201,13 +203,80 @@ test("Veronica Gemini call passes API key via header rather than URL query", asy
         userName: "JOY",
         provider: "gemini",
         geminiKey: "test-secret-key",
-        geminiModel: "gemini-2.5-flash",
+        geminiModel: "gemini-3.5-flash-lite",
         webSearchEnabled: false,
       },
     });
     assert.equal(capturedUrl.includes("key="), false);
+    assert.equal(capturedUrl.includes("gemini-3.5-flash-lite"), true);
     assert.equal(capturedHeader, "test-secret-key");
     assert.match(res.reply, /secure and online/i);
+
+    const prevEnvModel = process.env.GEMINI_MODEL;
+    process.env.GEMINI_MODEL = "gemini-custom-env-test";
+    try {
+      await runVeronicaBrain({
+        message: "Say hi!",
+        history: [],
+        memory: [],
+        quests: [],
+        settings: {
+          userName: "JOY",
+          provider: "gemini",
+          geminiKey: "test-secret-key",
+          geminiModel: "gemini-2.5-flash",
+          webSearchEnabled: false,
+        },
+      });
+      assert.equal(capturedUrl.includes("gemini-custom-env-test"), true);
+    } finally {
+      if (prevEnvModel === undefined) delete process.env.GEMINI_MODEL;
+      else process.env.GEMINI_MODEL = prevEnvModel;
+    }
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test("Veronica Gemini call fails over to backup Flash model on 503", async () => {
+  const origFetch = globalThis.fetch;
+  const calledUrls: string[] = [];
+
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    calledUrls.push(url);
+    if (calledUrls.length === 1) {
+      return new Response(JSON.stringify({ error: { message: "High demand" } }), {
+        status: 503,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    return new Response(
+      JSON.stringify({
+        candidates: [{ content: { parts: [{ text: "Recovered on fallback Flash model!" }] } }],
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+  }) as typeof fetch;
+
+  try {
+    const res = await runVeronicaBrain({
+      message: "Tell me a fun cosmic fact.",
+      history: [],
+      memory: [],
+      quests: [],
+      settings: {
+        userName: "JOY",
+        provider: "gemini",
+        geminiKey: "test-secret-key",
+        geminiModel: "gemini-3.5-flash-lite",
+        webSearchEnabled: false,
+      },
+    });
+    assert.equal(calledUrls.length, 2);
+    assert.equal(calledUrls[1]?.includes("gemini-flash-lite-latest"), true);
+    assert.equal(res.providerUsed, "Gemini (gemini-flash-lite-latest)");
+    assert.match(res.reply, /Recovered on fallback/);
   } finally {
     globalThis.fetch = origFetch;
   }

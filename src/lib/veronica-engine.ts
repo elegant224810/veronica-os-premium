@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from "./default-data";
 import { evaluateMathExpression, extractMathCandidate } from "./math-eval";
 import {
   containsSensitiveSecret,
@@ -49,20 +50,47 @@ const STOCK_ALIASES: Record<string, string> = {
   INFOSYS: "INFY.NS",
 };
 
+function resolveModel(
+  clientModel: string,
+  defaultModel: string,
+  envModel: string | undefined,
+  retiredModels: string[] = []
+): string {
+  const trimmed = clientModel.trim();
+  // Let server env vars apply when UI sends default/retired values.
+  if (!trimmed || trimmed === defaultModel || retiredModels.includes(trimmed)) {
+    return (envModel || defaultModel).trim();
+  }
+  return trimmed;
+}
+
 function resolveKeys(settings: VeronicaSettings) {
   return {
     geminiKey: (settings.geminiKey || process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || "").trim(),
-    geminiModel: (settings.geminiModel || process.env.GEMINI_MODEL || "gemini-2.5-flash").trim(),
+    geminiModel: resolveModel(
+      settings.geminiModel,
+      DEFAULT_SETTINGS.geminiModel,
+      process.env.GEMINI_MODEL,
+      ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+    ),
     openaiKey: (settings.openaiKey || process.env.OPENAI_API_KEY || "").trim(),
-    openaiModel: (settings.openaiModel || process.env.OPENAI_MODEL || "gpt-4o-mini").trim(),
+    openaiModel: resolveModel(
+      settings.openaiModel,
+      DEFAULT_SETTINGS.openaiModel,
+      process.env.OPENAI_MODEL
+    ),
     groqKey: (settings.groqKey || process.env.GROQ_API_KEY || "").trim(),
-    groqModel: (settings.groqModel || process.env.GROQ_MODEL || "llama-3.3-70b-versatile").trim(),
+    groqModel: resolveModel(
+      settings.groqModel,
+      DEFAULT_SETTINGS.groqModel,
+      process.env.GROQ_MODEL
+    ),
     openrouterKey: (settings.openrouterKey || process.env.OPENROUTER_API_KEY || "").trim(),
-    openrouterModel: (
-      settings.openrouterModel ||
-      process.env.OPENROUTER_MODEL ||
-      "meta-llama/llama-3.3-70b-instruct:free"
-    ).trim(),
+    openrouterModel: resolveModel(
+      settings.openrouterModel,
+      DEFAULT_SETTINGS.openrouterModel,
+      process.env.OPENROUTER_MODEL
+    ),
   };
 }
 
@@ -372,13 +400,23 @@ function buildSystemPrompt(
     .join("\n\n");
 }
 
+const GEMINI_FALLBACK_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-flash-lite-latest",
+  "gemini-3.1-flash-lite-preview",
+];
+
+function isRetryableGeminiStatus(status: number): boolean {
+  return status === 404 || status === 429 || status === 500 || status === 502 || status === 503;
+}
+
 async function callGemini(
   apiKey: string,
   model: string,
   systemPrompt: string,
   history: Array<Pick<ChatMessage, "role" | "text">>,
   message: string
-): Promise<string> {
+): Promise<{ reply: string; modelUsed: string }> {
   const contents = [
     ...history.slice(-10).map((m) => ({
       role: m.role === "assistant" ? "model" : "user",
@@ -387,37 +425,49 @@ async function callGemini(
     { role: "user", parts: [{ text: message }] },
   ];
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      model
-    )}:generateContent`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents,
-        generationConfig: { temperature: 0.7, maxOutputTokens: 900 },
-      }),
-      signal: AbortSignal.timeout(20000),
+  const candidates = Array.from(new Set([model, ...GEMINI_FALLBACK_MODELS]));
+  let lastError: Error | null = null;
+
+  for (const candidateModel of candidates) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        candidateModel
+      )}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: { temperature: 0.7, maxOutputTokens: 900 },
+        }),
+        signal: AbortSignal.timeout(15000),
+      }
+    );
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      error?: { message?: string };
+    };
+    if (!res.ok) {
+      lastError = new Error(data.error?.message || `Gemini HTTP ${res.status}`);
+      if (isRetryableGeminiStatus(res.status)) continue;
+      throw lastError;
     }
-  );
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    error?: { message?: string };
-  };
-  if (!res.ok) {
-    throw new Error(data.error?.message || `Gemini HTTP ${res.status}`);
+    const reply = data.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text || "")
+      .join("\n")
+      .trim();
+    if (!reply) {
+      lastError = new Error("Empty Gemini response");
+      continue;
+    }
+    return { reply, modelUsed: candidateModel };
   }
-  const reply = data.candidates?.[0]?.content?.parts
-    ?.map((p) => p.text || "")
-    .join("\n")
-    .trim();
-  if (!reply) throw new Error("Empty Gemini response");
-  return reply;
+
+  throw lastError ?? new Error("Gemini request failed");
 }
 
 async function callOpenAICompatible(
@@ -528,7 +578,7 @@ export async function runVeronicaBrain(
   for (const candidate of order) {
     try {
       if (candidate === "gemini" && keys.geminiKey) {
-        const reply = await callGemini(
+        const result = await callGemini(
           keys.geminiKey,
           keys.geminiModel,
           systemPrompt,
@@ -536,8 +586,8 @@ export async function runVeronicaBrain(
           input.message
         );
         return {
-          reply,
-          providerUsed: `Gemini (${keys.geminiModel})`,
+          reply: result.reply,
+          providerUsed: `Gemini (${result.modelUsed})`,
           skillBadge,
           artifacts,
           stateMutations: mutations,

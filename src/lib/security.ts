@@ -12,6 +12,7 @@ import { DEFAULT_SETTINGS } from "./default-data";
 
 const SECRET_PATTERNS: Array<{ regex: RegExp; label: string }> = [
   { regex: /AIza[0-9A-Za-z_-]{20,}/, label: "Google/Gemini API key" },
+  { regex: /\bAQ\.[0-9A-Za-z_-]{20,}/, label: "Google/Gemini API key" },
   { regex: /\bsk-or-[A-Za-z0-9_-]{16,}\b/, label: "OpenRouter API key" },
   { regex: /\bsk-[A-Za-z0-9_-]{16,}\b/, label: "OpenAI/API secret key" },
   { regex: /\bsk_[A-Za-z0-9]{16,}\b/, label: "ElevenLabs API key" },
@@ -47,6 +48,7 @@ export function containsSensitiveSecret(text: string): {
 export function scrubSecretsFromError(message: string): string {
   return message
     .replace(/AIza[0-9A-Za-z_-]{10,}/g, "[REDACTED_KEY]")
+    .replace(/\bAQ\.[0-9A-Za-z_-]{10,}/g, "[REDACTED_KEY]")
     .replace(/\b(sk-or-|sk-|sk_|gsk_|gh[pousr]_)[A-Za-z0-9_-]{8,}/g, "[REDACTED_KEY]")
     .replace(/([?&]key=)[^&\s]+/gi, "$1[REDACTED]")
     .slice(0, 140);

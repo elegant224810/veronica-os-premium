@@ -11,7 +11,7 @@ export const DEFAULT_SETTINGS: VeronicaSettings = {
   theme: "royal-amethyst",
   provider: "auto",
   geminiKey: "",
-  geminiModel: "gemini-2.5-flash",
+  geminiModel: "gemini-3.5-flash-lite",
   openaiKey: "",
   openaiModel: "gpt-4o-mini",
   groqKey: "",
