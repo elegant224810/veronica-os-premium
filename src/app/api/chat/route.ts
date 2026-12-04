@@ -18,7 +18,7 @@ interface ChatBody {
 export async function POST(req: Request) {
   const originError = validateSameOrigin(req);
   if (originError) return originError;
-  const rateError = enforceRateLimit(req, "chat", 20);
+  const rateError = await enforceRateLimit(req, "chat", 20);
   if (rateError) return rateError;
 
   if (!req.headers.get("content-type")?.toLowerCase().includes("application/json")) {
