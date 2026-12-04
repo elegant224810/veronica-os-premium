@@ -9,6 +9,8 @@ import type {
 export const DEFAULT_SETTINGS: VeronicaSettings = {
   userName: "JOY",
   theme: "royal-amethyst",
+  personality: "royal-princess",
+  responseLanguage: "auto",
   provider: "auto",
   geminiKey: "",
   geminiModel: "gemini-3.5-flash-lite",

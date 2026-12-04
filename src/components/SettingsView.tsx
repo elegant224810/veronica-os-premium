@@ -11,6 +11,12 @@ import {
   Volume2,
 } from "lucide-react";
 import { SubPageHeader } from "./CrystalUI";
+import {
+  VERONICA_PERSONALITY_PRESETS,
+  type AndroidNativeBridgeStatus,
+  type PersonalityPresetId,
+  type ResponseLanguageMode,
+} from "@/lib/contracts";
 import type {
   ProviderId,
   ServerIntegrationStatus,
@@ -218,6 +224,46 @@ export function SettingsView({
                   ))}
                 </div>
               </div>
+
+              <label className="block space-y-1">
+                <span className="font-semibold text-purple-200">
+                  Veronica Personality Preset
+                </span>
+                <select
+                  value={settings.personality}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      personality: e.target.value as PersonalityPresetId,
+                    })
+                  }
+                  className="w-full rounded-xl border border-purple-500/40 bg-[#0b041c] px-3 py-2 text-white"
+                >
+                  {VERONICA_PERSONALITY_PRESETS.map((preset) => (
+                    <option key={preset.id} value={preset.id}>
+                      {preset.label} — {preset.tagline}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="font-semibold text-purple-200">
+                  Conversation Language
+                </span>
+                <select
+                  value={settings.responseLanguage}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      responseLanguage: e.target.value as ResponseLanguageMode,
+                    })
+                  }
+                  className="w-full rounded-xl border border-purple-500/40 bg-[#0b041c] px-3 py-2 text-white"
+                >
+                  <option value="auto">Auto (English + Hindi)</option>
+                  <option value="en">English</option>
+                  <option value="hi">Hindi</option>
+                </select>
+              </label>
             </div>
           )}
 
@@ -547,14 +593,48 @@ export function SettingsView({
               <p className="text-purple-300">
                 Public GitHub:{" "}
                 <a
-                  href="https://github.com/elegant224810/veronica-os-v2"
+                  href="https://github.com/elegant224810/veronica-os-premium"
                   target="_blank"
                   rel="noreferrer"
                   className="underline"
                 >
-                  elegant224810/veronica-os-v2
+                  elegant224810/veronica-os-premium
                 </a>
               </p>
+              {(() => {
+                if (typeof window === "undefined" || !window.VeronicaNative?.getCapabilitiesJson) {
+                  return null;
+                }
+                let nativeStatus: AndroidNativeBridgeStatus | null = null;
+                try {
+                  nativeStatus = JSON.parse(
+                    window.VeronicaNative.getCapabilitiesJson()
+                  ) as AndroidNativeBridgeStatus;
+                } catch {
+                  nativeStatus = null;
+                }
+                if (!nativeStatus) return null;
+                return (
+                  <div className="mt-2 space-y-2 rounded-xl border border-purple-500/35 bg-[#0b041c] p-3 text-[11px]">
+                    <div className="font-semibold text-purple-200">
+                      Android Companion Bridge (v{nativeStatus.appVersion})
+                    </div>
+                    <div className="text-purple-300">
+                      Mic: {nativeStatus.micGranted ? "ON" : "OFF"} · Notifs:{" "}
+                      {nativeStatus.notificationAccess ? "ON" : "OFF"} · Automation:{" "}
+                      {nativeStatus.accessibilityEnabled ? "ON" : "OFF"} · Mode:{" "}
+                      {nativeStatus.listenMode}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => window.VeronicaNative?.openNativeSettings?.()}
+                      className="rounded-lg bg-purple-600/40 px-3 py-1.5 font-semibold text-white"
+                    >
+                      Open Android Native Controls
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
           )}
 

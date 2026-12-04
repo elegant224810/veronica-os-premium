@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { enforceRateLimit, validateSameOrigin } from "../src/lib/api-guard";
+import { VERONICA_PERSONALITY_PRESETS } from "../src/lib/contracts";
 import { DEFAULT_SETTINGS } from "../src/lib/default-data";
 import { evaluateMathExpression, extractMathCandidate } from "../src/lib/math-eval";
+import { classifyActionRisk } from "../src/lib/risk-engine";
 import {
   containsSensitiveSecret,
   redactSecretsFromSettings,
@@ -347,7 +349,6 @@ test("validateSameOrigin handles Host/forwarded headers and blocks cross-origin 
   assert.equal(validateSameOrigin(crossOrigin)?.status, 403);
 });
 
-
 test("local API rate limiter blocks requests after the configured limit", async () => {
   const first = new Request("https://veronica.example/api/chat", {
     headers: { "x-real-ip": "198.51.100.42" },
@@ -391,5 +392,63 @@ test("shared Upstash limiter is used when configured and fails closed on errors"
     else process.env.UPSTASH_REDIS_REST_URL = previousUrl;
     if (previousToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
     else process.env.UPSTASH_REDIS_REST_TOKEN = previousToken;
+  }
+});
+
+test("personality presets, language sanitization, and action risk classifier work accurately", async () => {
+  assert.equal(VERONICA_PERSONALITY_PRESETS.length, 15);
+
+  const valid = sanitizeSettings({
+    personality: "cyber-veronica",
+    responseLanguage: "hi",
+  });
+  assert.equal(valid.personality, "cyber-veronica");
+  assert.equal(valid.responseLanguage, "hi");
+
+  const invalid = sanitizeSettings({
+    personality: "unknown-persona",
+    responseLanguage: "xx",
+  });
+  assert.equal(invalid.personality, "royal-princess");
+  assert.equal(invalid.responseLanguage, "auto");
+
+  assert.equal(classifyActionRisk("Calculate 2 + 2").level, "low");
+  assert.equal(classifyActionRisk("Remember my workout goal").level, "medium");
+  const high = classifyActionRisk("Send WhatsApp reply to everyone");
+  assert.equal(high.level, "high");
+  assert.equal(high.requiresConfirmation, true);
+
+  const origFetch = globalThis.fetch;
+  let capturedPrompt = "";
+  globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+    capturedPrompt = String(init?.body ?? "");
+    return new Response(
+      JSON.stringify({
+        candidates: [{ content: { parts: [{ text: "Namaste JOY!" }] } }],
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+  }) as typeof fetch;
+
+  try {
+    const out = await runVeronicaBrain({
+      message: "Help me plan my coding sprint",
+      history: [],
+      memory: [],
+      quests: [],
+      settings: {
+        userName: "JOY",
+        provider: "gemini",
+        geminiKey: "test-secret-key",
+        personality: "genius-veronica",
+        responseLanguage: "hi",
+        webSearchEnabled: false,
+      },
+    });
+    assert.equal(capturedPrompt.includes("Genius Veronica"), true);
+    assert.equal(capturedPrompt.includes("Hindi"), true);
+    assert.equal(out.riskLevel, "low");
+  } finally {
+    globalThis.fetch = origFetch;
   }
 });

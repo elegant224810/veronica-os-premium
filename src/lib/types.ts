@@ -1,3 +1,8 @@
+import type {
+  PersonalityPresetId,
+  ResponseLanguageMode,
+} from "./contracts";
+
 export type VeronicaView =
   | "home"
   | "chat"
@@ -79,6 +84,8 @@ export interface ChatMessage {
 export interface VeronicaSettings {
   userName: string;
   theme: ThemeAccent;
+  personality: PersonalityPresetId;
+  responseLanguage: ResponseLanguageMode;
   provider: ProviderId;
   geminiKey: string;
   geminiModel: string;

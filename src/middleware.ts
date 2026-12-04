@@ -15,7 +15,11 @@ async function constantTimeEqual(left: string, right: string): Promise<boolean> 
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === "/privacy" || pathname === "/terms") {
+  if (
+    pathname === "/privacy" ||
+    pathname === "/terms" ||
+    pathname === "/manifest.webmanifest"
+  ) {
     return NextResponse.next();
   }
 

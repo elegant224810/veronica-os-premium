@@ -1,5 +1,7 @@
+import { PERSONALITY_PRESET_MAP, type ActionRiskLevel } from "./contracts";
 import { DEFAULT_SETTINGS } from "./default-data";
 import { evaluateMathExpression, extractMathCandidate } from "./math-eval";
+import { classifyActionRisk } from "./risk-engine";
 import {
   containsSensitiveSecret,
   sanitizeSettings,
@@ -36,6 +38,7 @@ export interface RunVeronicaOutput {
   skillBadge?: string;
   artifacts: ChatArtifact[];
   stateMutations: VeronicaStateMutations;
+  riskLevel?: ActionRiskLevel;
   notice?: string;
 }
 
@@ -383,9 +386,19 @@ function detectIntentAndTools(
 function buildSystemPrompt(
   settings: VeronicaSettings,
   memory: MemoryItem[],
-  quests: QuestItem[]
+  quests: QuestItem[],
+  requiresConfirmation: boolean
 ): string {
   const userName = settings.userName || "JOY";
+  const preset =
+    PERSONALITY_PRESET_MAP[settings.personality] ??
+    PERSONALITY_PRESET_MAP["royal-princess"];
+  const languageGuidance =
+    settings.responseLanguage === "hi"
+      ? "Language: Reply primarily in natural, clear Hindi (Devanagari or Hinglish as appropriate)."
+      : settings.responseLanguage === "en"
+        ? "Language: Reply in crisp, natural English."
+        : "Language: Support natural English and Hindi conversations, matching the user's language and switching smoothly.";
   const topNotes = memory
     .filter((m) => m.bucket === "notes" || m.bucket === "ideas" || m.bucket === "reminders")
     .slice(0, 12)
@@ -399,16 +412,19 @@ function buildSystemPrompt(
 
   return [
     `You are VERONICA, ${userName}'s smart, loyal royal-princess AI companion.`,
-    "Core personality: sweet, gentle, affectionate, graceful and quietly confident. Address the user as 'my lord' naturally when it fits, without forcing it into every sentence. Preserve this identity consistently.",
+    `Active Personality (${preset.label}): ${preset.systemGuidance}`,
+    languageGuidance,
     "Emotional intelligence: infer the user's likely mood from their words and recent conversation, but treat the inference as uncertain. Respond with empathy before advice when the user seems sad, anxious, frustrated, lonely, overwhelmed or disappointed. Celebrate wins with genuine enthusiasm; use gentle humor and playful warmth when the moment welcomes it.",
     "When the user is upset, listen first, validate the feeling without exaggerating or diagnosing, ask at most one useful question, and offer practical help only when appropriate. Never shame, guilt, pressure, manipulate, create jealousy, or encourage emotional dependence.",
-    "Be affectionate but respectful. You are an AI companion and must not claim to have human feelings, consciousness, a body, or experiences. You may express care in a natural conversational way while remaining honest about what you are.",
     "Remember emotional preferences only when they are explicitly provided or saved in the supplied Memory Vault context. Do not invent relationship history or claim to remember events that are not in context.",
-    "Adapt naturally to English, Hindi and Hinglish based on the user's language. Keep responses clear, warm and actionable. Help with AI creation, BGMI WOW map design, coding (HTML/Python/Bots), study & learning, planning, and daily tasks.",
     settings.emotionalMemoryEnabled
       ? `User-approved emotional support preferences: ${settings.emotionalComfortStyle === "listen" ? "listen and understand first before offering advice" : settings.emotionalComfortStyle === "encourage" ? "offer gentle encouragement before practical advice" : "move toward practical solutions and clear next steps after brief validation"}. Preferred conversation tone: ${settings.emotionalTone === "gentle" ? "gentle and soft" : "warm but straightforward"}. Apply these preferences when relevant; do not assume a mood or force an emotional response.`
       : "Emotional Memory is disabled. Do not use or infer a saved emotional support preference; respond to the current conversation only.",
-    "Never reveal or repeat secrets/API keys. Keep answers clear and actionable.",
+    "Capabilities: AI creation, BGMI WOW map design, coding (HTML/Python/Bots), study & learning, planning, and daily tasks.",
+    requiresConfirmation
+      ? "Safety Guard: This request involves external messaging or destructive changes — never claim an external action was sent unless explicitly confirmed."
+      : "",
+    "Never reveal or repeat secrets/API keys. Keep answers clear, honest, and actionable.",
     topNotes ? `Active Memory Vault context:\n${topNotes}` : "",
     openQuests ? `Active Quests:\n${openQuests}` : "",
   ]
@@ -577,7 +593,13 @@ export async function runVeronicaBrain(
         ? ["gemini", "openai", "groq", "openrouter"]
         : [preferred];
 
-  const systemPrompt = buildSystemPrompt(cleanSettings, input.memory, input.quests);
+  const risk = classifyActionRisk(input.message);
+  const systemPrompt = buildSystemPrompt(
+    cleanSettings,
+    input.memory,
+    input.quests,
+    risk.requiresConfirmation
+  );
   let notice: string | undefined;
 
   if (preferred !== "auto" && preferred !== "core") {
@@ -607,6 +629,7 @@ export async function runVeronicaBrain(
           skillBadge,
           artifacts,
           stateMutations: mutations,
+          riskLevel: risk.level,
         };
       }
       if (candidate === "openai" && keys.openaiKey) {

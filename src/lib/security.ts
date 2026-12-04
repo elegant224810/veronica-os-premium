@@ -1,3 +1,8 @@
+import {
+  PERSONALITY_PRESET_MAP,
+  type PersonalityPresetId,
+  type ResponseLanguageMode,
+} from "./contracts";
 import type {
   ActivityLogItem,
   ChatMessage,
@@ -85,6 +90,16 @@ export function sanitizeSettings(
   const theme = VALID_THEMES.has(obj.theme as ThemeAccent)
     ? (obj.theme as ThemeAccent)
     : fallback.theme;
+  const personality =
+    typeof obj.personality === "string" && obj.personality in PERSONALITY_PRESET_MAP
+      ? (obj.personality as PersonalityPresetId)
+      : fallback.personality;
+  const responseLanguage: ResponseLanguageMode =
+    obj.responseLanguage === "en" ||
+    obj.responseLanguage === "hi" ||
+    obj.responseLanguage === "auto"
+      ? obj.responseLanguage
+      : fallback.responseLanguage;
   const provider = VALID_PROVIDERS.has(obj.provider as ProviderId)
     ? (obj.provider as ProviderId)
     : fallback.provider;
@@ -101,6 +116,8 @@ export function sanitizeSettings(
   return {
     userName: safeString(obj.userName, fallback.userName, 40) || "JOY",
     theme,
+    personality,
+    responseLanguage,
     provider,
     geminiKey: safeString(obj.geminiKey, fallback.geminiKey, 200),
     geminiModel: safeString(obj.geminiModel, fallback.geminiModel, 80) || DEFAULT_SETTINGS.geminiModel,
