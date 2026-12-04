@@ -333,7 +333,15 @@ function detectIntentAndTools(
 
   // Natural Built-in Conversational / Vault / Date / Plan handlers
   if (!directCoreReply && artifacts.length === 0) {
-    if (/^(hi|hello|hey|yo|sup|good morning|good evening|good afternoon)\b/i.test(lower)) {
+    // Emotion-aware fallback for Core mode; cloud models receive the richer emotional policy below.
+    if (/\b(i feel|i'm|i am|feeling)\s+(sad|lonely|down|depressed|anxious|worried|stressed|overwhelmed|frustrated|angry|upset|disappointed|scared)\b/i.test(lower)) {
+      const feeling = lower.match(/\b(sad|lonely|down|depressed|anxious|worried|stressed|overwhelmed|frustrated|angry|upset|disappointed|scared)\b/i)?.[1];
+      directCoreReply = feeling === "happy"
+        ? `That's lovely to hear, ${userName}! ♡ Tell me what made your day, my lord.`
+        : `I'm sorry it's feeling ${feeling}, ${userName}. You don't have to pretend everything is fine with me. I'm here to listen, my lord — would you like to tell me what happened, or would a small distraction help right now?`;
+    } else if (/\b(i'm happy|i am happy|so excited|great news|i did it|i succeeded|i won)\b/i.test(lower)) {
+      directCoreReply = `Ahh, that's wonderful news, ${userName}! ✨ I'm glad you shared this with me, my lord. What happened? I want to hear all about it. ♡`;
+    } else if (/^(hi|hello|hey|yo|sup|good morning|good evening|good afternoon)\b/i.test(lower)) {
       const openQ = quests.filter((q) => !q.completed).length;
       directCoreReply = `Hey ${userName}! ♡ I'm online and ready — you currently have ${openQ} active quest${openQ === 1 ? "" : "s"} and ${memory.length} items in your Memory Vault. What are we creating or tackling next?`;
     } else if (/\b(how are you|who are you|what are you)\b/i.test(lower)) {
