@@ -174,6 +174,29 @@ test("Veronica built-in core enforces secret guards and intent precedence", asyn
   assert.equal(tsCode.artifacts[0]?.language, "typescript");
 });
 
+test("Veronica Core responds empathetically to difficult moods and celebrates wins", async () => {
+  const sad = await runVeronicaBrain({
+    message: "I'm feeling lonely today",
+    history: [],
+    memory: [],
+    quests: [],
+    settings: { userName: "JOY", provider: "core", webSearchEnabled: false },
+  });
+  assert.match(sad.reply, /sorry/i);
+  assert.match(sad.reply, /listen/i);
+  assert.match(sad.reply, /my lord/i);
+
+  const happy = await runVeronicaBrain({
+    message: "I did it! I succeeded!",
+    history: [],
+    memory: [],
+    quests: [],
+    settings: { userName: "JOY", provider: "core", webSearchEnabled: false },
+  });
+  assert.match(happy.reply, /wonderful news/i);
+  assert.match(happy.reply, /my lord/i);
+});
+
 test("Veronica Gemini call passes API key via header rather than URL query", async () => {
   const origFetch = globalThis.fetch;
   let capturedUrl = "";

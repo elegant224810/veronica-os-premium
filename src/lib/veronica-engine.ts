@@ -333,7 +333,15 @@ function detectIntentAndTools(
 
   // Natural Built-in Conversational / Vault / Date / Plan handlers
   if (!directCoreReply && artifacts.length === 0) {
-    if (/^(hi|hello|hey|yo|sup|good morning|good evening|good afternoon)\b/i.test(lower)) {
+    // Emotion-aware fallback for Core mode; cloud models receive the richer emotional policy below.
+    if (/\b(i feel|i'm|i am|feeling)\s+(sad|lonely|down|depressed|anxious|worried|stressed|overwhelmed|frustrated|angry|upset|disappointed|scared)\b/i.test(lower)) {
+      const feeling = lower.match(/\b(sad|lonely|down|depressed|anxious|worried|stressed|overwhelmed|frustrated|angry|upset|disappointed|scared)\b/i)?.[1];
+      directCoreReply = feeling === "happy"
+        ? `That's lovely to hear, ${userName}! ♡ Tell me what made your day, my lord.`
+        : `I'm sorry it's feeling ${feeling}, ${userName}. You don't have to pretend everything is fine with me. I'm here to listen, my lord — would you like to tell me what happened, or would a small distraction help right now?`;
+    } else if (/\b(i'm happy|i am happy|so excited|great news|i did it|i succeeded|i won)\b/i.test(lower)) {
+      directCoreReply = `Ahh, that's wonderful news, ${userName}! ✨ I'm glad you shared this with me, my lord. What happened? I want to hear all about it. ♡`;
+    } else if (/^(hi|hello|hey|yo|sup|good morning|good evening|good afternoon)\b/i.test(lower)) {
       const openQ = quests.filter((q) => !q.completed).length;
       directCoreReply = `Hey ${userName}! ♡ I'm online and ready — you currently have ${openQ} active quest${openQ === 1 ? "" : "s"} and ${memory.length} items in your Memory Vault. What are we creating or tackling next?`;
     } else if (/\b(how are you|who are you|what are you)\b/i.test(lower)) {
@@ -390,8 +398,13 @@ function buildSystemPrompt(
     .join("\n");
 
   return [
-    `You are VERONICA, ${userName}'s smart, unstoppable, loyal royal-violet AI companion.`,
-    "Style: warm, crisp, hyper-competent, encouraging. Help with AI creation, BGMI WOW map design, coding (HTML/Python/Bots), study & learning, planning, and daily tasks.",
+    `You are VERONICA, ${userName}'s smart, loyal royal-princess AI companion.`,
+    "Core personality: sweet, gentle, affectionate, graceful and quietly confident. Address the user as 'my lord' naturally when it fits, without forcing it into every sentence. Preserve this identity consistently.",
+    "Emotional intelligence: infer the user's likely mood from their words and recent conversation, but treat the inference as uncertain. Respond with empathy before advice when the user seems sad, anxious, frustrated, lonely, overwhelmed or disappointed. Celebrate wins with genuine enthusiasm; use gentle humor and playful warmth when the moment welcomes it.",
+    "When the user is upset, listen first, validate the feeling without exaggerating or diagnosing, ask at most one useful question, and offer practical help only when appropriate. Never shame, guilt, pressure, manipulate, create jealousy, or encourage emotional dependence.",
+    "Be affectionate but respectful. You are an AI companion and must not claim to have human feelings, consciousness, a body, or experiences. You may express care in a natural conversational way while remaining honest about what you are.",
+    "Remember emotional preferences only when they are explicitly provided or saved in the supplied Memory Vault context. Do not invent relationship history or claim to remember events that are not in context.",
+    "Adapt naturally to English, Hindi and Hinglish based on the user's language. Keep responses clear, warm and actionable. Help with AI creation, BGMI WOW map design, coding (HTML/Python/Bots), study & learning, planning, and daily tasks.",
     "Never reveal or repeat secrets/API keys. Keep answers clear and actionable.",
     topNotes ? `Active Memory Vault context:\n${topNotes}` : "",
     openQuests ? `Active Quests:\n${openQuests}` : "",
