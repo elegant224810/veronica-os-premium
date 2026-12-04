@@ -95,6 +95,9 @@ export interface VeronicaSettings {
   voiceRate: number;
   voiceLanguage: "en-US" | "hi-IN";
   webSearchEnabled: boolean;
+  emotionalMemoryEnabled: boolean;
+  emotionalComfortStyle: "listen" | "encourage" | "solutions";
+  emotionalTone: "gentle" | "balanced";
 }
 
 export interface VeronicaStateMutations {

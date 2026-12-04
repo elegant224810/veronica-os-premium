@@ -25,6 +25,9 @@ export const DEFAULT_SETTINGS: VeronicaSettings = {
   voiceRate: 1.02,
   voiceLanguage: "en-US",
   webSearchEnabled: true,
+  emotionalMemoryEnabled: false,
+  emotionalComfortStyle: "listen",
+  emotionalTone: "gentle",
 };
 
 export function createInitialMessages(userName = "JOY"): ChatMessage[] {

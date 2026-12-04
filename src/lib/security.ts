@@ -130,6 +130,20 @@ export function sanitizeSettings(
       typeof obj.webSearchEnabled === "boolean"
         ? obj.webSearchEnabled
         : fallback.webSearchEnabled,
+    emotionalMemoryEnabled:
+      typeof obj.emotionalMemoryEnabled === "boolean"
+        ? obj.emotionalMemoryEnabled
+        : fallback.emotionalMemoryEnabled,
+    emotionalComfortStyle:
+      obj.emotionalComfortStyle === "encourage" || obj.emotionalComfortStyle === "solutions"
+        ? obj.emotionalComfortStyle
+        : obj.emotionalComfortStyle === "listen"
+          ? "listen"
+          : fallback.emotionalComfortStyle,
+    emotionalTone:
+      obj.emotionalTone === "balanced" || obj.emotionalTone === "gentle"
+        ? obj.emotionalTone
+        : fallback.emotionalTone,
   };
 }
 
