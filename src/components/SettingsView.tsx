@@ -423,6 +423,44 @@ export function SettingsView({
                 </button>
               </div>
 
+              <div className="space-y-3 rounded-xl border border-purple-400/30 bg-[#0c041e] p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-semibold text-white">Emotional Memory</div>
+                    <div className="text-[11px] text-purple-200/75">Remember the support style you choose. Off by default.</div>
+                  </div>
+                  <button type="button" aria-pressed={settings.emotionalMemoryEnabled}
+                    onClick={() => onUpdateSettings({ emotionalMemoryEnabled: !settings.emotionalMemoryEnabled })}
+                    className={`rounded-full px-3 py-1 font-bold ${settings.emotionalMemoryEnabled ? "bg-emerald-500/25 text-emerald-200" : "bg-purple-950 text-purple-300"}`}>
+                    {settings.emotionalMemoryEnabled ? "ON" : "OFF"}
+                  </button>
+                </div>
+                {settings.emotionalMemoryEnabled && (
+                  <>
+                    <label className="block space-y-1">
+                      <span className="text-purple-200">When I am having a hard day, prefer</span>
+                      <select value={settings.emotionalComfortStyle}
+                        onChange={(e) => onUpdateSettings({ emotionalComfortStyle: e.target.value as VeronicaSettings["emotionalComfortStyle"] })}
+                        className="w-full rounded-xl border border-purple-500/40 bg-[#0b041c] px-3 py-2 text-white">
+                        <option value="listen">Listening and understanding first</option>
+                        <option value="encourage">Gentle encouragement</option>
+                        <option value="solutions">Practical solutions and next steps</option>
+                      </select>
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-purple-200">Conversation tone</span>
+                      <select value={settings.emotionalTone}
+                        onChange={(e) => onUpdateSettings({ emotionalTone: e.target.value as VeronicaSettings["emotionalTone"] })}
+                        className="w-full rounded-xl border border-purple-500/40 bg-[#0b041c] px-3 py-2 text-white">
+                        <option value="gentle">Gentle and soft</option>
+                        <option value="balanced">Warm but straightforward</option>
+                      </select>
+                    </label>
+                    <p className="text-[11px] text-purple-300/70">These preferences are saved in this browser's local Veronica Vault and included in your normal backup. They are sent with chat requests only while this setting is enabled. No mood or health profile is automatically created.</p>
+                  </>
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={onResetAllData}
