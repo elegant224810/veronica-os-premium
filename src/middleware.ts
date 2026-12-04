@@ -14,6 +14,11 @@ async function constantTimeEqual(left: string, right: string): Promise<boolean> 
 }
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (pathname === "/privacy" || pathname === "/terms") {
+    return NextResponse.next();
+  }
+
   const expectedPassword = process.env.VERONICA_ACCESS_PASSWORD;
   const expectedUsername = process.env.VERONICA_ACCESS_USERNAME || "veronica";
 
