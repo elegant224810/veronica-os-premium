@@ -60,6 +60,10 @@ test("security helpers block secrets, redact backup keys, and scrub error string
   assert.equal(sanitized.voicePitch, 2);
   assert.equal(sanitizeSettings({ voiceLanguage: "hi-IN" }).voiceLanguage, "hi-IN");
   assert.equal(sanitizeSettings({ voiceLanguage: "unsupported" }).voiceLanguage, "en-US");
+  assert.equal(sanitizeSettings({ emotionalMemoryEnabled: true, emotionalComfortStyle: "solutions", emotionalTone: "balanced" }).emotionalMemoryEnabled, true);
+  assert.equal(sanitizeSettings({ emotionalMemoryEnabled: true, emotionalComfortStyle: "invalid", emotionalTone: "invalid" }).emotionalComfortStyle, "listen");
+  assert.equal(sanitizeSettings({ emotionalMemoryEnabled: true, emotionalComfortStyle: "invalid", emotionalTone: "invalid" }).emotionalTone, "gentle");
+  assert.equal(DEFAULT_SETTINGS.emotionalMemoryEnabled, false);
 
   const vault = sanitizeVaultImport({
     memory: [
@@ -172,6 +176,16 @@ test("Veronica built-in core enforces secret guards and intent precedence", asyn
     settings: { userName: "JOY", provider: "core", webSearchEnabled: false },
   });
   assert.equal(tsCode.artifacts[0]?.language, "typescript");
+});
+
+test("Emotional Memory preferences are sanitized and opt-in", async () => {
+  const disabled = sanitizeSettings({ emotionalMemoryEnabled: false, emotionalComfortStyle: "solutions" });
+  assert.equal(disabled.emotionalMemoryEnabled, false);
+  assert.equal(DEFAULT_SETTINGS.emotionalMemoryEnabled, false);
+  const enabled = sanitizeSettings({ emotionalMemoryEnabled: true, emotionalComfortStyle: "solutions", emotionalTone: "balanced" });
+  assert.equal(enabled.emotionalMemoryEnabled, true);
+  assert.equal(enabled.emotionalComfortStyle, "solutions");
+  assert.equal(enabled.emotionalTone, "balanced");
 });
 
 test("Veronica Core responds empathetically to difficult moods and celebrates wins", async () => {
