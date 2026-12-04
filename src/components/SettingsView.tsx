@@ -456,7 +456,7 @@ export function SettingsView({
                         <option value="balanced">Warm but straightforward</option>
                       </select>
                     </label>
-                    <p className="text-[11px] text-purple-300/70">These preferences are saved in this browser's local Veronica Vault and included in your normal backup. They are sent with chat requests only while this setting is enabled. No mood or health profile is automatically created.</p>
+                    <p className="text-[11px] text-purple-300/70">These preferences are saved in this browser&apos;s local Veronica Vault and included in your normal backup. They are sent with chat requests only while this setting is enabled. No mood or health profile is automatically created.</p>
                   </>
                 )}
               </div>
