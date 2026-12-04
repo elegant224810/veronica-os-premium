@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateSameOrigin } from "../src/lib/api-guard";
+import { enforceRateLimit, validateSameOrigin } from "../src/lib/api-guard";
 import { DEFAULT_SETTINGS } from "../src/lib/default-data";
 import { evaluateMathExpression, extractMathCandidate } from "../src/lib/math-eval";
 import {
@@ -308,4 +308,51 @@ test("validateSameOrigin handles Host/forwarded headers and blocks cross-origin 
     },
   });
   assert.equal(validateSameOrigin(crossOrigin)?.status, 403);
+});
+
+
+test("local API rate limiter blocks requests after the configured limit", async () => {
+  const first = new Request("https://veronica.example/api/chat", {
+    headers: { "x-real-ip": "198.51.100.42" },
+  });
+  assert.equal(await enforceRateLimit(first, "unit-test-local", 1, 60_000), null);
+  const second = new Request("https://veronica.example/api/chat", {
+    headers: { "x-real-ip": "198.51.100.42" },
+  });
+  const limited = await enforceRateLimit(second, "unit-test-local", 1, 60_000);
+  assert.equal(limited?.status, 429);
+  assert.ok(limited?.headers.get("Retry-After"));
+});
+
+test("shared Upstash limiter is used when configured and fails closed on errors", async () => {
+  const previousUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const previousToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const previousFetch = globalThis.fetch;
+  process.env.UPSTASH_REDIS_REST_URL = "https://redis.example";
+  process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
+  let called = false;
+  globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+    called = true;
+    assert.equal(init?.method, "POST");
+    assert.equal(init?.cache, "no-store");
+    return new Response(JSON.stringify({ result: [2, 30_000] }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const req = new Request("https://veronica.example/api/chat", {
+      headers: { "x-real-ip": "198.51.100.43" },
+    });
+    const limited = await enforceRateLimit(req, "unit-test-shared", 1, 60_000);
+    assert.equal(called, true);
+    assert.equal(limited?.status, 429);
+
+    globalThis.fetch = (async () => new Response("unavailable", { status: 503 })) as typeof fetch;
+    const failed = await enforceRateLimit(req, "unit-test-shared-failure", 1, 60_000);
+    assert.equal(failed?.status, 503);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+    else process.env.UPSTASH_REDIS_REST_URL = previousUrl;
+    if (previousToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    else process.env.UPSTASH_REDIS_REST_TOKEN = previousToken;
+  }
 });

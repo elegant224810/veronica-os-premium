@@ -18,5 +18,5 @@ export async function GET() {
         (process.env.ELEVENLABS_VOICE_ID || "").trim()
     ),
   };
-  return NextResponse.json(status);
+  return NextResponse.json(status, { headers: { "Cache-Control": "no-store" } });
 }

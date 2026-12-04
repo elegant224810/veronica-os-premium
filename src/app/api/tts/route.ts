@@ -15,7 +15,7 @@ function sanitizeForSpeech(input: string): string {
 export async function POST(req: Request) {
   const originError = validateSameOrigin(req);
   if (originError) return originError;
-  const rateError = enforceRateLimit(req, "tts", 30);
+  const rateError = await enforceRateLimit(req, "tts", 30);
   if (rateError) return rateError;
 
   if (!req.headers.get("content-type")?.toLowerCase().includes("application/json")) {
