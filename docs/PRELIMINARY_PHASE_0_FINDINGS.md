@@ -58,3 +58,35 @@
 
 ## Scope boundary
 No source code, production deployment, secrets, APK, user data or `main` branch was modified by this preliminary inspection. The master blueprint and this audit note are planning documents only.
+
+
+## Additional source inspection — 2026-12-05
+
+### Web execution and CI
+- package.json defines pnpm typecheck, pnpm test and pnpm build. The regression test suite is driven by Node's test runner after TypeScript compilation.
+- .github/workflows/ci.yml runs frozen-lockfile installation, type-check, regression tests and production build for pull requests targeting main and pushes to main or hardening/**.
+- GitHub Actions API reported the latest observed web CI run (#12, commit 3fa7a08e6f1194d75fe517b7feda428750506ce5) completed successfully on 2026-12-04. This is evidence of a successful CI run for that commit, not a fresh local build or a guarantee that the current planning branch passes.
+- runVeronicaBrain includes deterministic intent handlers and provider-backed paths. The currently inspected core has specific handlers for notes, ideas, quests, reminders, arithmetic, WOW map prompts, coding snippets, study guides, and image prompts. It is not yet the durable multi-agent mission orchestrator described in the target architecture.
+- classifyActionRisk is a keyword-pattern classifier. It currently identifies a limited set of high/medium-risk phrases; it must not be treated as a complete authorization system. Before adding autonomous tool execution, replace or wrap this with structured action intents, explicit per-tool permissions, policy checks and confirmation tokens bound to the exact action.
+- SECURITY_NOTES.md documents that production Basic Auth is a single shared password gate, not per-user identity or role-based access. It also documents that browser BYOK keys are not a secure secret manager, Memory Vault has no cloud sync, and Creation Studio does not render images itself.
+
+### Android command and trust boundary
+- MainActivity embeds the configured web app and exposes a VeronicaNative JavaScript interface. The bridge methods that trigger voice, settings or phone-command behavior re-check that the current WebView URL matches the configured HTTPS host and port.
+- ServerUrlPolicy requires an HTTPS origin and rejects embedded credentials, paths, query strings and fragments before the native API client sends Basic Auth credentials.
+- VeronicaApiClient uses explicit connection/read/write/call timeouts and disables HTTP redirects so Basic Auth credentials are not forwarded through redirects.
+- SecureConfigStore uses AndroidX EncryptedSharedPreferences with an AES-256-GCM master key for the stored server credentials and settings.
+- The notification listener currently reads title/text from notifications for WhatsApp, WhatsApp Business and Instagram and captures an available free-form RemoteInput reply action. This is sensitive content and needs explicit per-app enablement, retention/deletion controls and physical-device verification of the reply approval flow before broadening use.
+- The inspected AccessibilityService currently does not perform broad UI automation; its event callback is empty and it only exposes the connected service instance.
+- The Android manifest declares QUERY_ALL_PACKAGES and REQUEST_IGNORE_BATTERY_OPTIMIZATIONS. Their necessity and distribution-policy eligibility must be justified; remove either if no narrowly documented feature requires it.
+- Android GitHub Actions API reported the latest observed APK workflow run (#14, commit 103a8fa631921f0c5ddb98e06432b9a1c7dcfd8b) completed successfully on 2026-12-04. This confirms that workflow run succeeded, but not physical-device behavior or release-signing readiness.
+
+### Repository coordination
+- The web repository currently has open PR #2, Fix PWA manifest discovery for Android packaging, from branch fix/pwa-manifest-discovery. Do not duplicate its manifest/middleware change. Re-check its status and diff before any related work.
+- No code or production changes were made during this additional inspection.
+
+## Revised audit priority
+1. Finish the full web engine/provider/tool-path review and map every external side effect.
+2. Finish Android service lifecycle, native bridge, command-routing, notification reply and manifest permission review.
+3. Establish current branch and pull-request coordination, then run reproducible web and Android build/test baselines.
+4. Write a versioned cross-platform API contract and a threat model for missions, agents, tools, memory and approvals.
+5. Only then open a Phase 1 implementation PR with narrow acceptance criteria.
