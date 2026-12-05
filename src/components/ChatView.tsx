@@ -43,7 +43,7 @@ function ArtifactCard({
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
-      // ignore
+      // Clipboard access is optional; the artifact remains readable.
     }
   };
 
@@ -56,9 +56,7 @@ function ArtifactCard({
             <span>{artifact.title}</span>
           </div>
           {artifact.subtitle && (
-            <div className="text-[11px] text-purple-300/75">
-              {artifact.subtitle}
-            </div>
+            <div className="text-[11px] text-purple-300/75">{artifact.subtitle}</div>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -71,34 +69,14 @@ function ArtifactCard({
             }}
             className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-950/60 px-2 py-1 text-[10px] font-medium text-purple-100 hover:bg-purple-800/50"
           >
-            {saved ? (
-              <>
-                <Check className="h-3 w-3 text-emerald-300" />
-                <span>Saved</span>
-              </>
-            ) : (
-              <>
-                <BookmarkPlus className="h-3 w-3" />
-                <span>Save</span>
-              </>
-            )}
+            {saved ? <><Check className="h-3 w-3 text-emerald-300" /><span>Saved</span></> : <><BookmarkPlus className="h-3 w-3" /><span>Save</span></>}
           </button>
           <button
             type="button"
             onClick={() => void handleCopy()}
             className="inline-flex items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-950/60 px-2 py-1 text-[10px] font-medium text-purple-100 hover:bg-purple-800/50"
           >
-            {copied ? (
-              <>
-                <Check className="h-3 w-3 text-emerald-300" />
-                <span>Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3 w-3" />
-                <span>Copy</span>
-              </>
-            )}
+            {copied ? <><Check className="h-3 w-3 text-emerald-300" /><span>Copied</span></> : <><Copy className="h-3 w-3" /><span>Copy</span></>}
           </button>
         </div>
       </div>
@@ -128,11 +106,38 @@ export function ChatView({
   onSaveArtifact,
 }: ChatViewProps) {
   const [text, setText] = useState("");
+  const [viewport, setViewport] = useState<{ top: number; height: number } | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Android Chrome may resize only the visual viewport when its keyboard opens.
+  // Pin the chat to that visible area so the composer stays above the keyboard.
+  useEffect(() => {
+    const visualViewport = window.visualViewport;
+    if (!visualViewport) return;
+
+    const syncViewport = () => {
+      setViewport({
+        top: Math.max(0, visualViewport.offsetTop),
+        height: Math.max(240, visualViewport.height),
+      });
+    };
+
+    syncViewport();
+    visualViewport.addEventListener("resize", syncViewport);
+    visualViewport.addEventListener("scroll", syncViewport);
+    window.addEventListener("resize", syncViewport);
+
+    return () => {
+      visualViewport.removeEventListener("resize", syncViewport);
+      visualViewport.removeEventListener("scroll", syncViewport);
+      window.removeEventListener("resize", syncViewport);
+    };
+  }, []);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [messages.length, thinking]);
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages.length, thinking, viewport?.height]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,60 +145,66 @@ export function ChatView({
     if (!clean || thinking) return;
     setText("");
     await onSend(clean);
+    inputRef.current?.focus();
   };
 
   return (
-    <div className="flex min-h-[calc(100dvh-86px)] flex-col">
-      <SubPageHeader title="AI Chat" onBack={onBack} onAction={onClearChat} />
+    <div
+      className="fixed inset-x-0 z-40 mx-auto flex w-full max-w-md flex-col overflow-hidden bg-[#090414]"
+      style={{
+        top: viewport ? `${viewport.top}px` : "0px",
+        height: viewport ? `${viewport.height}px` : "100dvh",
+      }}
+    >
+      <div className="shrink-0">
+        <SubPageHeader title="AI Chat" onBack={onBack} onAction={onClearChat} />
 
-      {/* Top Banner matching mockup */}
-      <div className="relative mx-3 mt-3 overflow-hidden rounded-2xl border border-purple-400/40">
-        <img
-          src="/images/hero-veronica.jpg"
-          alt="Veronica Chat Header"
-          className="h-28 w-full object-cover object-[50%_22%]"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#090414] via-[#090414]/25 to-transparent" />
-        <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between">
-          <span className="text-xs font-semibold text-purple-100">
-            Veronica Neural Channel
-          </span>
-          <button
-            type="button"
-            onClick={onClearChat}
-            className="inline-flex items-center gap-1 rounded-full border border-purple-400/40 bg-[#120726]/80 px-2.5 py-0.5 text-[10px] text-purple-200 hover:text-white"
-          >
-            <Trash2 className="h-3 w-3" />
-            <span>Reset</span>
-          </button>
+        <div className="relative mx-3 mt-2 overflow-hidden rounded-2xl border border-purple-400/40">
+          <img
+            src="/images/hero-veronica.jpg"
+            alt="Veronica Chat Header"
+            className="h-20 w-full object-cover object-[50%_22%]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#090414] via-[#090414]/25 to-transparent" />
+          <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between">
+            <span className="text-xs font-semibold text-purple-100">Veronica Neural Channel</span>
+            <button
+              type="button"
+              onClick={onClearChat}
+              className="inline-flex items-center gap-1 rounded-full border border-purple-400/40 bg-[#120726]/80 px-2.5 py-0.5 text-[10px] text-purple-200 hover:text-white"
+            >
+              <Trash2 className="h-3 w-3" />
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex gap-2 overflow-x-auto px-3 py-2" style={{ scrollbarWidth: "none" }}>
+          {STARTERS.map((starter) => (
+            <button
+              key={starter}
+              type="button"
+              disabled={thinking}
+              onClick={() => void onSend(starter)}
+              className="crystal-tile shrink-0 rounded-full px-3 py-1 text-[11px] font-medium text-purple-100"
+            >
+              {starter}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Starter Chips */}
-      <div className="flex gap-2 overflow-x-auto px-3 py-2.5">
-        {STARTERS.map((s) => (
-          <button
-            key={s}
-            type="button"
-            disabled={thinking}
-            onClick={() => void onSend(s)}
-            className="crystal-tile shrink-0 rounded-full px-3 py-1 text-[11px] font-medium text-purple-100"
-          >
-            {s}
-          </button>
-        ))}
-      </div>
-
-      {/* Message List */}
-      <div className="flex-1 space-y-3 overflow-y-auto px-3 pb-3">
+      <div
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 pb-3"
+        role="log"
+        aria-live="polite"
+      >
         {messages.map((msg) => {
           const isUser = msg.role === "user";
           return (
             <div
               key={msg.id}
-              className={`flex items-start gap-2.5 ${
-                isUser ? "justify-end" : "justify-start"
-              }`}
+              className={`flex items-start gap-2.5 ${isUser ? "justify-end" : "justify-start"}`}
             >
               {!isUser && (
                 <img
@@ -202,7 +213,6 @@ export function ChatView({
                   className="h-8 w-8 shrink-0 rounded-full border border-purple-400/70 object-cover shadow-[0_0_12px_rgba(168,85,247,0.5)]"
                 />
               )}
-
               <div
                 className={`max-w-[84%] rounded-2xl px-3.5 py-2.5 text-sm ${
                   isUser
@@ -213,11 +223,7 @@ export function ChatView({
                 {!isUser && (
                   <div className="mb-1 flex items-center justify-between gap-2 text-[10px] text-purple-300">
                     <span>
-                      Veronica ·{" "}
-                      {new Date(msg.timestamp).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      Veronica · {new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       {msg.providerUsed ? ` · ${msg.providerUsed}` : ""}
                     </span>
                     <button
@@ -230,15 +236,9 @@ export function ChatView({
                     </button>
                   </div>
                 )}
-
                 <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
-
-                {msg.artifacts?.map((art, i) => (
-                  <ArtifactCard
-                    key={i}
-                    artifact={art}
-                    onSave={onSaveArtifact}
-                  />
+                {msg.artifacts?.map((artifact, index) => (
+                  <ArtifactCard key={index} artifact={artifact} onSave={onSaveArtifact} />
                 ))}
               </div>
             </div>
@@ -254,38 +254,43 @@ export function ChatView({
             />
             <div className="crystal-frame inline-flex items-center gap-1.5 rounded-2xl px-4 py-2.5">
               <span className="h-2 w-2 animate-bounce rounded-full bg-purple-300" />
-              <span
-                className="h-2 w-2 animate-bounce rounded-full bg-fuchsia-300"
-                style={{ animationDelay: "0.15s" }}
-              />
-              <span
-                className="h-2 w-2 animate-bounce rounded-full bg-cyan-300"
-                style={{ animationDelay: "0.3s" }}
-              />
+              <span className="h-2 w-2 animate-bounce rounded-full bg-fuchsia-300" style={{ animationDelay: "0.15s" }} />
+              <span className="h-2 w-2 animate-bounce rounded-full bg-cyan-300" style={{ animationDelay: "0.3s" }} />
             </div>
           </div>
         )}
         <div ref={endRef} />
       </div>
 
-      {/* Bottom Input */}
       <form
         onSubmit={submit}
-        className="mx-3 mb-2 flex items-center gap-2 rounded-2xl border border-purple-400/50 bg-[#120729]/95 px-3 py-2"
+        className="mx-3 mt-2 mb-2 flex shrink-0 items-end gap-2 rounded-2xl border border-purple-400/50 bg-[#120729]/95 px-3 py-2"
+        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
       >
-        <input
-          type="text"
+        <textarea
+          ref={inputRef}
+          rows={1}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(event) => setText(event.target.value)}
+          onFocus={() => {
+            window.setTimeout(() => inputRef.current?.scrollIntoView({ block: "nearest" }), 80);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
           placeholder="Type a message..."
+          aria-label="Message Veronica"
           disabled={thinking}
-          className="flex-1 bg-transparent text-sm text-white placeholder:text-purple-200/60 focus:outline-none"
+          className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-base leading-5 text-white placeholder:text-purple-200/60 focus:outline-none"
         />
         <button
           type="button"
           onClick={onToggleMic}
           aria-label="Voice message"
-          className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition ${
             listening
               ? "border-cyan-300 bg-cyan-500/30 text-cyan-200"
               : "border-purple-400/50 bg-purple-600/30 text-purple-100 hover:bg-purple-500/40"
@@ -297,7 +302,7 @@ export function ChatView({
           type="submit"
           disabled={!text.trim() || thinking}
           aria-label="Send message"
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white disabled:opacity-45"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white disabled:opacity-45"
         >
           <Send className="h-4 w-4" />
         </button>
