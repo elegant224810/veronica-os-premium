@@ -90,3 +90,53 @@ No source code, production deployment, secrets, APK, user data or `main` branch 
 3. Establish current branch and pull-request coordination, then run reproducible web and Android build/test baselines.
 4. Write a versioned cross-platform API contract and a threat model for missions, agents, tools, memory and approvals.
 5. Only then open a Phase 1 implementation PR with narrow acceptance criteria.
+
+
+## Deep AI brain, tool execution and Android command audit — 2026-12-05
+
+### Web AI orchestration findings
+- runVeronicaBrain currently performs deterministic intent detection, optional direct lookups, then selects one provider in a sequential fallback order (Gemini, OpenAI, Groq, OpenRouter for Auto). This is a single-response provider router, not multi-agent collaboration or a durable mission scheduler.
+- Current built-in handlers create local state mutations/artifacts for notes, ideas, quests, reminders, arithmetic, WOW map blueprints, coding snippets, study guides and image prompts. The inspected engine does not expose a general external tool registry, tool schemas, tool permission grants, durable mission records, checkpoints, retries, cancellation or worker queue.
+- Risk classification is advisory in the current engine: it adds a warning instruction to the model prompt. It does not authorize, deny or gate a tool invocation. There is currently no general-purpose tool execution layer in this path.
+- The Gemini provider path returns riskLevel; the inspected OpenAI, Groq and OpenRouter return objects do not include riskLevel. Normalize provider-independent response metadata before adding action policy.
+- Auto provider selection is sequential and falls through on provider errors. Provider calls have timeouts, but the engine does not implement a shared per-mission budget, token/cost ceiling, circuit breaker, concurrency policy or durable retry state.
+- Wikipedia and Yahoo Finance lookups are hard-coded outbound fetches. The Wikipedia result is returned as a web_fact artifact; the inspected path does not include source URL/citation metadata in that artifact. The stock quote path uses Yahoo Finance chart data and is informational, not a full financial data integration.
+- Provider response bodies are parsed as JSON after fetch; the inspected code does not apply an explicit streamed response-byte cap. Add response-size limits and normalized provider error handling as part of the provider adapter contract.
+
+### Web security and access findings
+- Middleware protects app routes with one shared Basic Auth username/password. It fails closed in production if the configured password is missing or shorter than 16 characters. This is suitable only as a private single-user gate, not multi-user identity, roles or per-agent authorization.
+- Chat and TTS API routes are behind that middleware in the current matcher. The chat route also validates same-origin when Origin exists, applies a per-IP limit, enforces JSON/body/message limits and bounds history/memory/quest inputs.
+- The rate limiter is shared only when both Upstash REST variables are configured; otherwise its in-memory map is instance-local. The source comments and SECURITY_NOTES explicitly describe this as best-effort in serverless scaling.
+- TTS accepts an apiKey and voiceId in its JSON body as overrides to server environment values. The endpoint is authenticated, HTTPS deployment is expected, input and rate limits exist, but the key is still transmitted to the app server for the provider call. Prefer server-side credentials for this private deployment, or document the BYOK trust boundary clearly.
+- Browser BYOK settings can be included in the chat request and must reach the app server to call providers. Persistent vault backups redact secrets and the keys are tab-scoped, but this is not equivalent to a secure client secret vault.
+- Security settings sanitization bounds strings and validates enumerated settings. Vault import sanitization filters memory secrets and bounds record counts. These controls are useful input hygiene, not a substitute for server-side identity, tenant isolation or authorization.
+
+### Android command and confirmation findings
+- CommandRouter exposes a finite local command set: open supported apps, Home/Back/Recents/Notifications/Quick Settings, lock screen, stop listening, AI prompt, and pending-message draft/edit/confirm/cancel.
+- PhoneAutomation resolves a limited app alias list and otherwise searches launcher labels. Global navigation and lock-screen actions require the user-enabled AccessibilityService. No general screen understanding, tapping, form filling or arbitrary app workflow engine was found in the inspected files.
+- Notification listener only watches WhatsApp, WhatsApp Business and Instagram. PendingReplyStore keeps up to 15 messages in process memory and retains PendingIntent/RemoteInput for direct reply where available; it does not persist the message list to disk in the inspected implementation.
+- The voice service asks the configured backend to draft a reply, announces the sender, message and suggested reply, then accepts a spoken confirmation before invoking the notification RemoteInput action. This is an existing approval step, not autonomous sending.
+- Confirmation parser currently treats any utterance beginning with terms such as “yes”, “yeah”, “confirm”, “send”, “ok send” or “go ahead” as approval when a reply is pending. A phrase such as “yes, but change it” can therefore be interpreted as send approval. Tighten to explicit, unambiguous confirmation bound to the exact pending message and exact draft; require a fresh confirmation after any draft edit, expire stale pending intents, and provide an on-screen confirmation path.
+- The service uses Android SpeechRecognizer without explicitly selecting an on-device recognizer. Offline recognition is therefore not established and may depend on installed speech services/network. The local TextToSpeech fallback is device-engine dependent; cloud ElevenLabs is network-backed.
+- The voice service can automatically announce notification content while wake/live listening is enabled. Add clear per-app toggles, preview/consent before first use, lock-screen privacy mode, message retention expiry and a one-tap pause/clear control.
+
+### Tests and CI coverage
+- Web repository has a single Node test file at tests/veronica.test.ts, plus a CI workflow that runs typecheck, tests and production build. Test breadth and branch coverage still need review; successful CI does not prove end-to-end provider, authentication or deployment behavior.
+- Android repository contains unit tests for CommandRouter and ServerUrlPolicy. The inspected recursive tree did not show instrumentation tests. Its APK workflow succeeds on GitHub Actions, but device lifecycle, notification access, speech recognition, AccessibilityService behavior and reply confirmation need real-device tests.
+
+## Severity-ranked preliminary findings (source-review only)
+
+### High priority before autonomous external actions
+1. Replace advisory keyword risk checks with a structured authorization layer. Every action needs a typed schema, exact target/parameters, least-privilege permission, policy decision, short-lived confirmation token where required, audit record and idempotency key.
+2. Fix Android spoken confirmation ambiguity before relying on it for message sending. Confirmation must refer to a specific pending message and exact current draft, and edits must invalidate previous approval.
+3. Introduce authenticated user identity and scoped credentials before multi-user or marketplace features. Shared Basic Auth must not become the authorization boundary for individual agents/connectors.
+
+### Medium priority before broader rollout
+4. Define provider response limits, cost/time budgets, normalized errors and provider-independent metadata.
+5. Improve notification privacy controls, expiry and lock-screen behavior.
+6. Add real-device Android tests for foreground microphone service restrictions, wake/listen lifecycle, accessibility, app launch, notification reply and cancellation.
+7. Review Android package visibility and battery-optimization permissions against the actual supported app-discovery/lifecycle needs and distribution policy.
+8. Establish shared rate limiting for production and add monitoring for provider cost, failures and throttling.
+
+### Scope boundary
+This remains read-only source inspection. No application code, production deployment, credentials, APK or main branch was modified. The updated audit findings document is planning/audit evidence, not a claim that the listed risks have been fixed.
