@@ -318,7 +318,7 @@ A capability is not release-ready until all applicable gates pass:
 
 These decisions affect architecture and should be recorded explicitly rather than guessed:
 
-1. **Identity:** Is Veronica strictly single-user/private, or should multi-user accounts and roles be supported later?
+1. **Identity — recommended initial decision:** Build and operate Veronica as a single-user, private system for the first release. Keep identity and ownership boundaries explicit in the contracts so a future multi-user edition remains possible, but do not implement multi-tenant accounts, roles, or administration until there is a concrete need. This avoids adding unnecessary account and authorization complexity to the private build. Treat this as the working planning decision; revisit it before Phase 1 implementation if the product goal changes.
 2. **Execution location:** Which tasks must remain on-device, which may run on the private server, and which may use third-party providers?
 3. **Durable infrastructure:** Which database and queue fit the deployment budget, hosting model, and operational capacity?
 4. **Provider privacy:** Which provider/data classes are allowed for ordinary, sensitive, and local-only tasks?
