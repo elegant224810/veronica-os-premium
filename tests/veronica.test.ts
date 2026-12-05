@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { enforceRateLimit, validateSameOrigin } from "../src/lib/api-guard";
-import { VERONICA_PERSONALITY_PRESETS } from "../src/lib/contracts";
+import {
+  VERONICA_PERSONALITY_PRESETS,
+  VERONICA_THEMES,
+} from "../src/lib/contracts";
 import { DEFAULT_SETTINGS } from "../src/lib/default-data";
 import { evaluateMathExpression, extractMathCandidate } from "../src/lib/math-eval";
 import { classifyActionRisk } from "../src/lib/risk-engine";
@@ -397,18 +400,30 @@ test("shared Upstash limiter is used when configured and fails closed on errors"
 
 test("personality presets, language sanitization, and action risk classifier work accurately", async () => {
   assert.equal(VERONICA_PERSONALITY_PRESETS.length, 15);
+  assert.equal(VERONICA_THEMES.length, 10);
 
   const valid = sanitizeSettings({
+    theme: "emerald-elven",
+    appearanceStyle: "deep-oled",
+    compactMode: true,
     personality: "cyber-veronica",
     responseLanguage: "hi",
   });
+  assert.equal(valid.theme, "emerald-elven");
+  assert.equal(valid.appearanceStyle, "deep-oled");
+  assert.equal(valid.compactMode, true);
   assert.equal(valid.personality, "cyber-veronica");
   assert.equal(valid.responseLanguage, "hi");
 
   const invalid = sanitizeSettings({
+    theme: "bad-theme",
+    appearanceStyle: "bad-style",
     personality: "unknown-persona",
     responseLanguage: "xx",
   });
+  assert.equal(invalid.theme, "royal-amethyst");
+  assert.equal(invalid.appearanceStyle, "crystal-glass");
+  assert.equal(invalid.compactMode, false);
   assert.equal(invalid.personality, "royal-princess");
   assert.equal(invalid.responseLanguage, "auto");
 

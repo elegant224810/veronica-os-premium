@@ -507,7 +507,9 @@ export default function VeronicaApp() {
   return (
     <div
       data-theme={settings.theme}
-      className="mx-auto flex min-h-dvh max-w-md flex-col bg-[#080314]/85 shadow-[0_0_60px_rgba(139,92,246,0.28)] sm:my-3 sm:min-h-[calc(100dvh-24px)] sm:rounded-[34px] sm:border sm:border-purple-400/40"
+      data-appearance={settings.appearanceStyle}
+      data-compact={settings.compactMode ? "true" : "false"}
+      className="veronica-shell mx-auto flex min-h-dvh max-w-md flex-col sm:my-3 sm:min-h-[calc(100dvh-24px)] sm:rounded-[34px] sm:border sm:border-purple-400/40"
     >
       {toast && (
         <div className="crystal-frame fixed left-1/2 top-4 z-50 -translate-x-1/2 rounded-full px-4 py-1.5 text-xs font-semibold text-white">

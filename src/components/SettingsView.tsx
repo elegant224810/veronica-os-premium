@@ -12,8 +12,11 @@ import {
 } from "lucide-react";
 import { SubPageHeader } from "./CrystalUI";
 import {
+  VERONICA_APPEARANCE_STYLES,
   VERONICA_PERSONALITY_PRESETS,
+  VERONICA_THEMES,
   type AndroidNativeBridgeStatus,
+  type AppearanceStyleId,
   type PersonalityPresetId,
   type ResponseLanguageMode,
 } from "@/lib/contracts";
@@ -199,30 +202,81 @@ export function SettingsView({
 
               <div className="space-y-1.5">
                 <span className="font-semibold text-purple-200">
-                  Crystal Theme Aura
+                  Crystal Theme Aura ({VERONICA_THEMES.length} Themes)
                 </span>
-                <div className="grid grid-cols-3 gap-2">
-                  {(
-                    [
-                      ["royal-amethyst", "Amethyst"],
-                      ["crimson-nova", "Crimson"],
-                      ["astral-cyan", "Astral"],
-                    ] as Array<[ThemeAccent, string]>
-                  ).map(([id, label]) => (
+                <div className="grid grid-cols-2 gap-2">
+                  {VERONICA_THEMES.map((themeItem) => (
                     <button
-                      key={id}
+                      key={themeItem.id}
                       type="button"
-                      onClick={() => onUpdateSettings({ theme: id })}
-                      className={`rounded-xl border py-2 font-bold ${
-                        settings.theme === id
+                      onClick={() => onUpdateSettings({ theme: themeItem.id as ThemeAccent })}
+                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left font-bold ${
+                        settings.theme === themeItem.id
                           ? "border-white bg-purple-600/50 text-white"
                           : "border-purple-500/40 text-purple-200"
                       }`}
                     >
-                      {label}
+                      <span
+                        className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/50"
+                        style={{
+                          background: `linear-gradient(135deg, ${themeItem.swatch}, ${themeItem.secondary})`,
+                        }}
+                      />
+                      <span className="truncate">{themeItem.label}</span>
                     </button>
                   ))}
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="font-semibold text-purple-200">
+                  App Appearance Style
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {VERONICA_APPEARANCE_STYLES.map((styleItem) => (
+                    <button
+                      key={styleItem.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateSettings({
+                          appearanceStyle: styleItem.id as AppearanceStyleId,
+                        })
+                      }
+                      className={`rounded-xl border px-2 py-2 text-center font-bold ${
+                        settings.appearanceStyle === styleItem.id
+                          ? "border-white bg-purple-600/50 text-white"
+                          : "border-purple-500/40 text-purple-200"
+                      }`}
+                    >
+                      <div className="text-[11px]">{styleItem.label}</div>
+                      <div className="text-[9px] font-normal text-purple-300/80">
+                        {styleItem.description}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl border border-purple-500/30 bg-[#0b041c] px-3 py-2">
+                <div>
+                  <div className="font-semibold text-purple-100">Compact Crystal Tiles</div>
+                  <div className="text-[10px] text-purple-300/80">
+                    Tighter tile padding for smaller screens
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateSettings({ compactMode: !settings.compactMode })
+                  }
+                  className={`rounded-full px-3 py-1 font-bold ${
+                    settings.compactMode
+                      ? "bg-emerald-500/25 text-emerald-200"
+                      : "bg-purple-800/40 text-purple-200"
+                  }`}
+                >
+                  {settings.compactMode ? "ON" : "OFF"}
+                </button>
               </div>
 
               <label className="block space-y-1">

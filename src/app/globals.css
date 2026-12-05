@@ -8,20 +8,132 @@
   --v-accent-2: #ec4899;
   --v-glow: rgba(168, 85, 247, 0.45);
   --v-border: rgba(192, 132, 252, 0.42);
+  --v-shell-bg: rgba(8, 3, 20, 0.85);
+  --v-frame-top: rgba(30, 14, 62, 0.88);
+  --v-frame-bottom: rgba(13, 6, 30, 0.94);
+  --v-tile-top: rgba(67, 31, 130, 0.45);
+  --v-tile-bottom: rgba(22, 10, 48, 0.88);
 }
 
 [data-theme="crimson-nova"] {
   --v-accent: #f43f5e;
   --v-accent-2: #fb923c;
-  --v-glow: rgba(244, 63, 94, 0.45);
-  --v-border: rgba(251, 113, 133, 0.44);
+  --v-glow: rgba(244, 63, 94, 0.46);
+  --v-border: rgba(251, 113, 133, 0.46);
+  --v-frame-top: rgba(58, 12, 30, 0.88);
+  --v-frame-bottom: rgba(24, 5, 14, 0.95);
+  --v-tile-top: rgba(127, 29, 58, 0.44);
+  --v-tile-bottom: rgba(38, 10, 22, 0.88);
 }
 
 [data-theme="astral-cyan"] {
   --v-accent: #38bdf8;
   --v-accent-2: #818cf8;
   --v-glow: rgba(56, 189, 248, 0.45);
-  --v-border: rgba(125, 211, 252, 0.44);
+  --v-border: rgba(125, 211, 252, 0.46);
+  --v-frame-top: rgba(12, 34, 66, 0.88);
+  --v-frame-bottom: rgba(6, 16, 34, 0.95);
+  --v-tile-top: rgba(23, 74, 125, 0.45);
+  --v-tile-bottom: rgba(10, 24, 52, 0.88);
+}
+
+[data-theme="emerald-elven"] {
+  --v-accent: #10b981;
+  --v-accent-2: #34d399;
+  --v-glow: rgba(16, 185, 129, 0.45);
+  --v-border: rgba(110, 231, 183, 0.44);
+  --v-frame-top: rgba(10, 46, 36, 0.88);
+  --v-frame-bottom: rgba(5, 22, 18, 0.95);
+  --v-tile-top: rgba(16, 88, 66, 0.44);
+  --v-tile-bottom: rgba(8, 34, 27, 0.88);
+}
+
+[data-theme="celestial-gold"] {
+  --v-accent: #f59e0b;
+  --v-accent-2: #fde68a;
+  --v-glow: rgba(245, 158, 11, 0.45);
+  --v-border: rgba(252, 211, 77, 0.46);
+  --v-frame-top: rgba(54, 34, 10, 0.88);
+  --v-frame-bottom: rgba(24, 15, 5, 0.95);
+  --v-tile-top: rgba(110, 72, 18, 0.44);
+  --v-tile-bottom: rgba(36, 23, 8, 0.88);
+}
+
+[data-theme="sakura-dynasty"] {
+  --v-accent: #f472b6;
+  --v-accent-2: #c084fc;
+  --v-glow: rgba(244, 114, 182, 0.45);
+  --v-border: rgba(249, 168, 212, 0.46);
+  --v-frame-top: rgba(58, 16, 46, 0.88);
+  --v-frame-bottom: rgba(26, 8, 22, 0.95);
+  --v-tile-top: rgba(122, 34, 88, 0.44);
+  --v-tile-bottom: rgba(40, 12, 32, 0.88);
+}
+
+[data-theme="arctic-crystal"] {
+  --v-accent: #60a5fa;
+  --v-accent-2: #a5f3fc;
+  --v-glow: rgba(96, 165, 250, 0.45);
+  --v-border: rgba(147, 197, 253, 0.48);
+  --v-frame-top: rgba(14, 36, 68, 0.88);
+  --v-frame-bottom: rgba(7, 18, 36, 0.95);
+  --v-tile-top: rgba(30, 76, 134, 0.44);
+  --v-tile-bottom: rgba(12, 28, 54, 0.88);
+}
+
+[data-theme="abyssal-obsidian"] {
+  --v-accent: #6366f1;
+  --v-accent-2: #4f46e5;
+  --v-glow: rgba(99, 102, 241, 0.46);
+  --v-border: rgba(129, 140, 248, 0.44);
+  --v-frame-top: rgba(16, 16, 48, 0.92);
+  --v-frame-bottom: rgba(7, 7, 22, 0.96);
+  --v-tile-top: rgba(38, 36, 102, 0.46);
+  --v-tile-bottom: rgba(14, 14, 42, 0.9);
+}
+
+[data-theme="galaxy-nebula"] {
+  --v-accent: #d946ef;
+  --v-accent-2: #60a5fa;
+  --v-glow: rgba(217, 70, 239, 0.48);
+  --v-border: rgba(240, 171, 252, 0.46);
+  --v-frame-top: rgba(44, 14, 68, 0.88);
+  --v-frame-bottom: rgba(18, 6, 32, 0.95);
+  --v-tile-top: rgba(96, 26, 132, 0.46);
+  --v-tile-bottom: rgba(28, 10, 48, 0.88);
+}
+
+[data-theme="zen-jade"] {
+  --v-accent: #14b8a6;
+  --v-accent-2: #5eead4;
+  --v-glow: rgba(20, 184, 166, 0.44);
+  --v-border: rgba(94, 234, 212, 0.42);
+  --v-frame-top: rgba(10, 42, 46, 0.88);
+  --v-frame-bottom: rgba(5, 20, 24, 0.95);
+  --v-tile-top: rgba(18, 82, 86, 0.44);
+  --v-tile-bottom: rgba(9, 32, 36, 0.88);
+}
+
+[data-appearance="deep-oled"] {
+  --v-shell-bg: #020107;
+  --v-frame-top: rgba(10, 6, 18, 0.96);
+  --v-frame-bottom: rgba(3, 2, 8, 0.98);
+  --v-tile-top: rgba(20, 12, 34, 0.9);
+  --v-tile-bottom: rgba(6, 3, 14, 0.96);
+}
+
+[data-appearance="royal-velvet"] {
+  --v-shell-bg: rgba(15, 6, 34, 0.92);
+}
+
+.veronica-shell {
+  background-color: var(--v-shell-bg);
+  box-shadow: 0 0 60px var(--v-glow);
+}
+
+[data-compact="true"] .crystal-tile {
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
 }
 
 * {
@@ -52,12 +164,12 @@ body {
 .crystal-frame {
   background: linear-gradient(
     155deg,
-    rgba(30, 14, 62, 0.88) 0%,
-    rgba(13, 6, 30, 0.94) 100%
+    var(--v-frame-top) 0%,
+    var(--v-frame-bottom) 100%
   );
   border: 1px solid var(--v-border);
   box-shadow:
-    0 0 24px rgba(139, 92, 246, 0.2),
+    0 0 24px var(--v-glow),
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(14px);
 }
@@ -65,12 +177,12 @@ body {
 .crystal-tile {
   background: linear-gradient(
     180deg,
-    rgba(67, 31, 130, 0.45) 0%,
-    rgba(22, 10, 48, 0.88) 100%
+    var(--v-tile-top) 0%,
+    var(--v-tile-bottom) 100%
   );
   border: 1px solid var(--v-border);
   box-shadow:
-    0 4px 18px rgba(109, 40, 217, 0.25),
+    0 4px 18px rgba(0, 0, 0, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
   transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }

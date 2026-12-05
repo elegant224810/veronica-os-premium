@@ -9,6 +9,8 @@ import type {
 export const DEFAULT_SETTINGS: VeronicaSettings = {
   userName: "JOY",
   theme: "royal-amethyst",
+  appearanceStyle: "crystal-glass",
+  compactMode: false,
   personality: "royal-princess",
   responseLanguage: "auto",
   provider: "auto",

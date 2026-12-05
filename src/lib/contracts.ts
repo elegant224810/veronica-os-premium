@@ -24,6 +24,50 @@ export type ResponseLanguageMode = "auto" | "en" | "hi";
 
 export type ActionRiskLevel = "low" | "medium" | "high";
 
+export type ThemeAccentId =
+  | "royal-amethyst"
+  | "crimson-nova"
+  | "astral-cyan"
+  | "emerald-elven"
+  | "celestial-gold"
+  | "sakura-dynasty"
+  | "arctic-crystal"
+  | "abyssal-obsidian"
+  | "galaxy-nebula"
+  | "zen-jade";
+
+export type AppearanceStyleId = "crystal-glass" | "deep-oled" | "royal-velvet";
+
+export interface ThemeAccentSpec {
+  id: ThemeAccentId;
+  label: string;
+  swatch: string;
+  secondary: string;
+}
+
+export const VERONICA_THEMES: readonly ThemeAccentSpec[] = [
+  { id: "royal-amethyst", label: "Amethyst", swatch: "#a855f7", secondary: "#ec4899" },
+  { id: "crimson-nova", label: "Crimson", swatch: "#f43f5e", secondary: "#fb923c" },
+  { id: "astral-cyan", label: "Astral", swatch: "#38bdf8", secondary: "#818cf8" },
+  { id: "emerald-elven", label: "Emerald", swatch: "#10b981", secondary: "#34d399" },
+  { id: "celestial-gold", label: "Celestial", swatch: "#f59e0b", secondary: "#fde68a" },
+  { id: "sakura-dynasty", label: "Sakura", swatch: "#f472b6", secondary: "#c084fc" },
+  { id: "arctic-crystal", label: "Arctic", swatch: "#60a5fa", secondary: "#a5f3fc" },
+  { id: "abyssal-obsidian", label: "Abyssal", swatch: "#6366f1", secondary: "#312e81" },
+  { id: "galaxy-nebula", label: "Nebula", swatch: "#d946ef", secondary: "#60a5fa" },
+  { id: "zen-jade", label: "Zen Jade", swatch: "#14b8a6", secondary: "#5eead4" },
+] as const;
+
+export const VERONICA_APPEARANCE_STYLES: ReadonlyArray<{
+  id: AppearanceStyleId;
+  label: string;
+  description: string;
+}> = [
+  { id: "crystal-glass", label: "Crystal Glass", description: "Luminous frosted aura" },
+  { id: "deep-oled", label: "Deep OLED", description: "Pitch-black crisp edges" },
+  { id: "royal-velvet", label: "Royal Velvet", description: "Rich saturated glow" },
+] as const;
+
 export interface PersonalityPresetSpec {
   id: PersonalityPresetId;
   label: string;

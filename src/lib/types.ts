@@ -1,6 +1,8 @@
 import type {
+  AppearanceStyleId,
   PersonalityPresetId,
   ResponseLanguageMode,
+  ThemeAccentId,
 } from "./contracts";
 
 export type VeronicaView =
@@ -24,7 +26,7 @@ export type ProviderId =
   | "openrouter"
   | "core";
 
-export type ThemeAccent = "royal-amethyst" | "crimson-nova" | "astral-cyan";
+export type ThemeAccent = ThemeAccentId;
 
 export type MemoryBucket =
   | "conversations"
@@ -84,6 +86,8 @@ export interface ChatMessage {
 export interface VeronicaSettings {
   userName: string;
   theme: ThemeAccent;
+  appearanceStyle: AppearanceStyleId;
+  compactMode: boolean;
   personality: PersonalityPresetId;
   responseLanguage: ResponseLanguageMode;
   provider: ProviderId;

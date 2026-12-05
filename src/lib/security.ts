@@ -1,5 +1,7 @@
 import {
   PERSONALITY_PRESET_MAP,
+  VERONICA_THEMES,
+  type AppearanceStyleId,
   type PersonalityPresetId,
   type ResponseLanguageMode,
 } from "./contracts";
@@ -59,10 +61,12 @@ export function scrubSecretsFromError(message: string): string {
     .slice(0, 140);
 }
 
-const VALID_THEMES = new Set<ThemeAccent>([
-  "royal-amethyst",
-  "crimson-nova",
-  "astral-cyan",
+const VALID_THEMES = new Set<ThemeAccent>(VERONICA_THEMES.map((t) => t.id));
+
+const VALID_APPEARANCE_STYLES = new Set<AppearanceStyleId>([
+  "crystal-glass",
+  "deep-oled",
+  "royal-velvet",
 ]);
 
 const VALID_PROVIDERS = new Set<ProviderId>([
@@ -90,6 +94,13 @@ export function sanitizeSettings(
   const theme = VALID_THEMES.has(obj.theme as ThemeAccent)
     ? (obj.theme as ThemeAccent)
     : fallback.theme;
+  const appearanceStyle = VALID_APPEARANCE_STYLES.has(
+    obj.appearanceStyle as AppearanceStyleId
+  )
+    ? (obj.appearanceStyle as AppearanceStyleId)
+    : fallback.appearanceStyle;
+  const compactMode =
+    typeof obj.compactMode === "boolean" ? obj.compactMode : fallback.compactMode;
   const personality =
     typeof obj.personality === "string" && obj.personality in PERSONALITY_PRESET_MAP
       ? (obj.personality as PersonalityPresetId)
@@ -116,6 +127,8 @@ export function sanitizeSettings(
   return {
     userName: safeString(obj.userName, fallback.userName, 40) || "JOY",
     theme,
+    appearanceStyle,
+    compactMode,
     personality,
     responseLanguage,
     provider,
