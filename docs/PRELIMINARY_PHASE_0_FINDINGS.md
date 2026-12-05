@@ -140,3 +140,44 @@ No source code, production deployment, secrets, APK, user data or `main` branch 
 
 ### Scope boundary
 This remains read-only source inspection. No application code, production deployment, credentials, APK or main branch was modified. The updated audit findings document is planning/audit evidence, not a claim that the listed risks have been fixed.
+
+
+## Test coverage and Android lifecycle audit — 2026-12-05
+
+### Web regression-test coverage observed
+Inspected `tests/veronica.test.ts`. Existing tests exercise:
+- Safe arithmetic evaluation and rejection of a code-like expression.
+- Secret detection/redaction, settings sanitization, and vault-import filtering.
+- Selected built-in skill outputs and intent precedence.
+- Core note/quest/reminder behavior and emotional-preference opt-in defaults.
+- Gemini API-key header placement and fallback after a retryable 503.
+- Same-origin validation, local rate limiting, and configured Upstash limiter behavior including fail-closed handling on a mocked outage.
+- Personality/language settings and representative risk-classifier labels.
+
+Coverage gaps (not proof of a defect by themselves):
+- No end-to-end tests for authenticated API route behavior, middleware Basic Auth boundaries, malformed/oversized request bodies, or serverless multi-instance rate-limit behavior.
+- No provider contract matrix for OpenAI, Groq, and OpenRouter; their return paths do not currently attach the same risk metadata as Gemini in the inspected engine.
+- No adversarial tests for prompt injection through user text, history, or Memory Vault entries.
+- No tests demonstrate a real authorization gate preventing a high-risk external action; the inspected engine does not execute general external actions.
+- No durable mission queue, checkpoint, cancellation, idempotency, or recovery behavior is present in the inspected chat-engine path to test.
+- No tests for bounded provider response-body size or malformed JSON/error payload handling across every provider.
+
+### Android confirmation and lifecycle findings
+Re-inspected `CommandRouter.kt`, `PendingReplyStore.kt`, `VeronicaVoiceService.kt`, `VeronicaNotificationListener.kt`, `MainActivity.kt`, and `AndroidManifest.xml`.
+- The voice confirmation parser accepts any transcript beginning with one of several affirmative tokens because its regex is prefix-matched. Consequently, a phrase such as "yes, but change it" can be interpreted as approval to send the current draft. Treat as **high severity** because a misrecognized or ambiguous transcript can trigger an external message.
+- The native UI confirmation button sends the text currently held in its editable field, while the voice route sends the active stored draft. The approval contract is therefore not unified across voice and screen paths.
+- The pending-reply record contains message identity and notification reply capability, but no explicit approval record binding the user's confirmation to a specific immutable draft hash/version. Editing a draft does not create a separately verified approval state.
+- Pending replies are held in process-memory StateFlows (up to 15 recent messages); this avoids persisting message text to disk in this store, but the pending approval/reply state is lost when the process dies. There is no explicit expiry/TTL or stale-notification validation in the inspected store.
+- The notification listener extracts title and big-text/text from notifications for three supported packages and retains a RemoteInput action when available. The inspected code does not itself persist notification text; however, it does not show per-app filtering at extraction time beyond the supported-package allowlist, nor content redaction before storing/announcing.
+- Voice service starts speech recognition through the platform default recognizer without explicitly requesting on-device recognition. Offline speech recognition is therefore not established by this implementation.
+- Service cleanup destroys the recognizer, releases MediaPlayer, shuts down TTS, and cancels its coroutine scope in `onDestroy`. The delayed relisten callbacks use a Handler; they check active flags before restarting, but there is no explicit removal of all queued callbacks in the inspected cleanup.
+- The Android manifest declares broad package visibility (`QUERY_ALL_PACKAGES`) and battery-optimization exemption request permission. Their necessity and distribution-policy justification should be validated before public distribution.
+
+### Android test coverage observed
+The inspected `CommandRouterTest.kt` covers wake-word parsing, representative pending-reply commands, a few phone commands, and bridge-origin checks. It does not cover affirmative-prefix ambiguity, speech-recognition errors/restart loops, notification parsing/deduplication, stale or expired reply actions, process recreation, or confirmation-to-draft binding. The repository tree inspection did not show instrumentation-test source paths.
+
+### Pull request status check
+Pull request #2, "Fix PWA manifest discovery for Android packaging", was rechecked through GitHub and remains **open and unmerged** at the time of this audit. It changes the middleware matcher to exclude only the web manifest; it should be reviewed and merged independently rather than duplicated in the planning branch.
+
+### Scope and verification boundary
+This remains a source inspection and documentation-only audit. No application code, production deployment, secrets, or Android APK were changed or built as part of this audit. Historical CI success does not establish a fresh build or physical-device validation of the current source.
